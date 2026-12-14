@@ -1,0 +1,64 @@
+name: Build release downloads
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to package
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - name: Build and verify archives
+        run: |
+          npm --prefix desktop ci
+          npm --prefix desktop run package -- darwin universal
+          npm --prefix desktop run package -- win32 x64
+          npm --prefix desktop run package -- win32 arm64
+          cd release
+          codesign --verify --deep --strict 'Vanish Cam-darwin-universal/Vanish Cam.app'
+          ditto -c -k --keepParent 'Vanish Cam-darwin-universal/Vanish Cam.app' Vanish-Cam-macOS-universal.zip
+          zip -qr Vanish-Cam-Windows-x64.zip 'Vanish Cam-win32-x64'
+          zip -qr Vanish-Cam-Windows-arm64.zip 'Vanish Cam-win32-arm64'
+          for archive in Vanish-Cam-*.zip; do unzip -tq "$archive"; done
+          shasum -a 256 Vanish-Cam-*.zip > SHA256SUMS.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: vanish-cam-downloads
+          path: |
+            release/Vanish-Cam-*.zip
+            release/SHA256SUMS.txt
+          compression-level: 0
+
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: vanish-cam-downloads
+      - name: Attach the downloads to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          sha256sum -c SHA256SUMS.txt
+          gh release upload "$RELEASE_TAG" Vanish-Cam-*.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY"
