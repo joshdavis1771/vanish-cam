@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; media-src 'self' blob:">
+  <title>Vanish Cam</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="studio.js"></script>
+</head>
+<body>
+  <header>
+    <span class="brand-mark" aria-hidden="true">ϟ</span>
+    <div><h1>Vanish Cam</h1><p>Teleport effects for video calls</p></div>
+    <button id="guide">Virtual camera setup</button>
+  </header>
+  <main>
+    <section class="monitor" aria-labelledby="monitor-title">
+      <div class="section-bar"><h2 id="monitor-title">Camera preview</h2><span id="state" data-mode="standby">Standby</span></div>
+      <div class="screen">
+        <canvas id="preview" width="960" height="540" aria-label="Virtual camera preview"></canvas>
+        <div id="standby">
+          <div class="standby-icon" aria-hidden="true">ϟ</div>
+          <strong>Camera is off</strong>
+          <p>Start your camera or try the demo room.</p>
+          <button id="demo">Try demo room</button>
+        </div>
+        <div id="countdown" hidden><strong id="count"></strong><span>Step out of frame</span></div>
+      </div>
+      <p class="format">960 × 540 <span aria-hidden="true">·</span> <span id="source-type">Virtual camera output</span></p>
+    </section>
+    <aside aria-labelledby="controls-title">
+      <h2 id="controls-title">Controls</h2>
+      <section class="card">
+        <div class="card-title"><h3>Camera</h3><button id="refresh" class="icon" title="Refresh camera list" aria-label="Refresh camera list">↻</button></div>
+        <select id="camera" aria-label="Input camera"><option value="">Default webcam</option></select>
+        <button id="start">Start camera</button>
+        <p id="camera-error" class="error" role="alert" hidden></p>
+      </section>
+      <section class="card">
+        <h3>Teleport</h3>
+        <p id="instructions">Capture your empty room first. You’ll have four seconds to step aside.</p>
+        <button id="capture" disabled>Capture empty room</button>
+        <button id="toggle" class="primary" disabled>ϟ Vanish</button>
+        <p class="shortcut"><span id="shortcut-label">Global shortcut</span><button id="edit-shortcut" title="Change vanish shortcut"><kbd id="shortcut-value">Ctrl + Shift + V</kbd></button></p>
+      </section>
+    </aside>
+  </main>
+  <footer><span id="feed-status" role="status">Starting local feed…</span><button id="copy" disabled>Copy OBS feed URL</button></footer>
+  <video id="input" muted playsinline hidden></video>
+  <dialog id="setup">
+    <h2>Virtual camera setup</h2>
+    <p>OBS Studio makes Vanish Cam available as a camera in Discord and other call apps.</p>
+    <ol>
+      <li>In OBS, add a <strong>Browser</strong> source and paste the feed URL.</li>
+      <li>Set its size to <strong>960 × 540</strong> and choose <strong>Transform → Fit to Screen</strong>.</li>
+      <li id="obs-start">Click <strong>Start Virtual Camera</strong> in OBS.</li>
+      <li>Select <strong>OBS Virtual Camera</strong> in your call app and keep your usual microphone.</li>
+    </ol>
+    <code id="address"></code>
+    <div class="dialog-actions">
+      <button id="download">Get OBS Studio</button>
+      <form method="dialog"><button class="primary">Done</button></form>
+    </div>
+  </dialog>
+  <dialog id="shortcut-dialog">
+    <h2>Vanish shortcut</h2>
+    <p>Choose a key combination to vanish and reappear while your call app has focus.</p>
+    <form id="shortcut-form">
+      <fieldset>
+        <legend>Modifiers</legend>
+        <label><input type="checkbox" id="shortcut-control"> Ctrl</label>
+        <label><input type="checkbox" id="shortcut-alt"> <span id="alt-label">Alt</span></label>
+        <label><input type="checkbox" id="shortcut-shift"> Shift</label>
+        <label id="command-option" hidden><input type="checkbox" id="shortcut-command"> Command</label>
+      </fieldset>
+      <label for="shortcut-key">Key</label>
+      <select id="shortcut-key"></select>
+      <p class="error" id="shortcut-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" id="reset-shortcut">Use default</button>
+        <div class="dialog-right">
+          <button type="button" id="cancel-shortcut">Cancel</button>
+          <button type="submit" class="primary" id="save-shortcut">Save shortcut</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
